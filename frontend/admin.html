@@ -62,19 +62,14 @@
 
         <!-- Tab: Premios -->
         <section id="tab-prizes" class="admin-card">
-            <div class="prize-list-head">
-                <div>Color</div>
-                <div>Premio</div>
-                <div>Peso</div>
-                <div>Cantidad</div>
-                <div style="text-align:center;">Real</div>
-                <div></div>
-            </div>
             <div id="prizes-container"></div>
 
             <div class="row-actions">
                 <button id="add-prize-btn" class="ghost-btn" type="button">+ Agregar premio</button>
-                <button id="save-prizes-btn" class="primary-btn" type="button">Guardar cambios</button>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button id="undo-prizes-btn" class="ghost-btn" type="button" disabled>Deshacer</button>
+                    <button id="save-prizes-btn" class="primary-btn" type="button">Guardar cambios</button>
+                </div>
             </div>
         </section>
 
@@ -154,6 +149,7 @@
     </footer>
 
     <script src="config.js"></script>
+    <script src="qr.js"></script>
     <script src="admin.js"></script>
 </body>
 </html>

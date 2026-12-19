@@ -33,9 +33,13 @@
     const statusPrize = document.getElementById("status-prize");
     const statusClaimWrap = document.getElementById("status-claim-wrap");
     const statusClaim = document.getElementById("status-claim");
+    const statusDownloadBtn = document.getElementById("status-download-btn");
+    const statusWhatsappBtn = document.getElementById("status-whatsapp-btn");
     const resultModal = document.getElementById("result-modal");
     const modalPrizeName = document.getElementById("modal-prize-name");
     const modalClaimCode = document.getElementById("modal-claim-code");
+    const downloadClaimBtn = document.getElementById("download-claim-btn");
+    const whatsappClaimBtn = document.getElementById("whatsapp-claim-btn");
     const copyClaimBtn = document.getElementById("copy-claim-btn");
     const audioToggle = document.getElementById("audio-toggle");
     const audioIcon = document.getElementById("audio-icon");
@@ -49,11 +53,17 @@
     let lastTickSlice = -1;
     let pointerKick = 0;
     let ambientTime = 0;
+    let lastWonPrize = "";
+    let lastWonCode = "";
 
     function getApiBase() {
         const stored = localStorage.getItem(API_STORAGE_KEY);
         if (stored && stored.trim() !== "") {
-            return stored.trim().replace(/\/+$/, "");
+            const val = stored.trim().replace(/\/+$/, "");
+            if (val.indexOf(".") !== -1) {
+                return val;
+            }
+            localStorage.removeItem(API_STORAGE_KEY);
         }
         const configured = (window.RULETA_CONFIG && window.RULETA_CONFIG.apiBase) ? window.RULETA_CONFIG.apiBase : "";
         return configured.trim().replace(/\/+$/, "");
@@ -135,6 +145,164 @@
         audioIcon.innerHTML = audioEnabled ? "&#128266;" : "&#128263;";
     });
 
+    // Downloadable Escabio House Christmas coupon PNG
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+        const words = String(text || "").split(/\s+/).filter(Boolean);
+        const lines = [];
+        let current = "";
+        for (let i = 0; i < words.length; i += 1) {
+            const candidate = current ? current + " " + words[i] : words[i];
+            if (ctx.measureText(candidate).width <= maxWidth) {
+                current = candidate;
+            } else {
+                if (current) { lines.push(current); }
+                current = words[i];
+            }
+        }
+        if (current) { lines.push(current); }
+        return lines;
+    }
+
+    function downloadCouponImage(prizeName, claimCode) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = 1080;
+        const ctx = canvas.getContext("2d");
+
+        // Deep Escabio House background
+        const bg = ctx.createRadialGradient(540, 320, 80, 540, 540, 760);
+        bg.addColorStop(0, "#2f1113");
+        bg.addColorStop(0.55, "#150f0d");
+        bg.addColorStop(1, "#090706");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1080, 1080);
+
+        // Subtle festive gold frame
+        ctx.strokeStyle = "#d9a441";
+        ctx.lineWidth = 10;
+        drawRoundedRect(ctx, 56, 56, 968, 968, 44);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(245, 214, 132, 0.35)";
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, 78, 78, 924, 924, 34);
+        ctx.stroke();
+
+        // Subtle marquee lights on top and bottom edges
+        for (let i = 0; i < 12; i += 1) {
+            const lx = 140 + i * (800 / 11);
+            [114, 966].forEach(function (ly) {
+                const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 20);
+                g.addColorStop(0, "rgba(255, 244, 200, 0.95)");
+                g.addColorStop(0.45, "rgba(217, 164, 65, 0.45)");
+                g.addColorStop(1, "rgba(217, 164, 65, 0)");
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(lx, ly, 20, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#fff5d2";
+                ctx.beginPath();
+                ctx.arc(lx, ly, 6, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Gold crown emblem
+        ctx.save();
+        ctx.translate(540, 210);
+        ctx.strokeStyle = "#f0c45c";
+        ctx.lineWidth = 9;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-64, 36);
+        ctx.lineTo(-74, -26);
+        ctx.lineTo(-32, 4);
+        ctx.lineTo(0, -44);
+        ctx.lineTo(32, 4);
+        ctx.lineTo(74, -26);
+        ctx.lineTo(64, 36);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+
+        // Brand title
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f8f2e6";
+        ctx.font = "900 58px 'Impact', 'Arial Black', sans-serif";
+        ctx.fillText("ESCABIO HOUSE", 540, 325);
+        ctx.fillStyle = "#d9a441";
+        ctx.font = "700 24px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText("RULETA NAVIDEÑA  ·  CUPÓN GANADOR", 540, 370);
+
+        // Divider ribbon
+        ctx.fillStyle = "#9e1116";
+        drawRoundedRect(ctx, 210, 412, 660, 18, 9);
+        ctx.fill();
+
+        // Prize name
+        ctx.fillStyle = "#f5d684";
+        ctx.font = "700 26px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText("GANASTE:", 540, 490);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 66px 'Impact', 'Arial Black', sans-serif";
+        const prizeLines = wrapCanvasLines(ctx, String(prizeName || "").toUpperCase(), 820).slice(0, 2);
+        prizeLines.forEach(function (line, idx) {
+            ctx.fillText(line, 540, 566 + idx * 78);
+        });
+
+        // Claim code box
+        const boxY = prizeLines.length > 1 ? 690 : 645;
+        ctx.fillStyle = "#0e0a09";
+        drawRoundedRect(ctx, 210, boxY, 660, 128, 22);
+        ctx.fill();
+        ctx.strokeStyle = "#f5d684";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([16, 10]);
+        drawRoundedRect(ctx, 210, boxY, 660, 128, 22);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#f5d684";
+        ctx.font = "700 58px Consolas, 'Courier New', monospace";
+        ctx.fillText(String(claimCode || ""), 540, boxY + 84);
+
+        ctx.fillStyle = "rgba(248, 242, 230, 0.78)";
+        ctx.font = "600 26px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText("Mostrá este cupón en Escabio House para retirar tu premio", 540, boxY + 188);
+
+        const link = document.createElement("a");
+        link.download = "cupon-escabio-" + String(claimCode || "premio").toLowerCase() + ".png";
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Cupón descargado");
+    }
+
+    function openWhatsAppShare(prizeName, claimCode) {
+        const message =
+            "¡Gané en la Ruleta Navideña de Escabio House! 🎄\n" +
+            "Premio: " + prizeName + "\n" +
+            "Código de retiro: " + claimCode;
+        const waUrl = "https:" + "//wa.me/?text=" + encodeURIComponent(message);
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
+
     let snowflakes = [];
     let sparkles = [];
 
@@ -148,7 +316,7 @@
         fxCanvas.height = Math.floor(window.innerHeight * dpr);
         fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(58, Math.max(26, Math.floor(window.innerWidth / 24)));
+        const count = Math.min(58, Math.max(24, Math.floor(window.innerWidth / 24)));
         snowflakes = [];
         for (let i = 0; i < count; i += 1) {
             snowflakes.push({
@@ -203,7 +371,7 @@
         if (current) {
             lines.push(current);
         }
-        return lines.slice(0, 3);
+        return lines.slice(0, 2);
     }
 
     function drawWheel() {
@@ -231,7 +399,6 @@
         wheelCtx.fillStyle = rimGrad;
         wheelCtx.fill();
 
-        // Inner dark ring channel for lights
         wheelCtx.beginPath();
         wheelCtx.arc(cx, cy, outerRadius - size * 0.012, 0, Math.PI * 2);
         wheelCtx.fillStyle = "#5c390b";
@@ -247,7 +414,6 @@
         wheelCtx.fillStyle = "#100d0b";
         wheelCtx.fill();
 
-        // Slices
         wheelCtx.save();
         wheelCtx.translate(cx, cy);
         wheelCtx.rotate(currentAngle);
@@ -265,15 +431,13 @@
             wheelCtx.fillStyle = prize.color || (i % 2 === 0 ? "#9E1116" : "#171311");
             wheelCtx.fill();
 
-            // Subtle radial sheen like painted wood/brushed metal in reference
             const sliceSheen = wheelCtx.createRadialGradient(0, 0, sliceRadius * 0.22, 0, 0, sliceRadius);
-            sliceSheen.addColorStop(0, "rgba(0, 0, 0, 0.34)");
+            sliceSheen.addColorStop(0, "rgba(0, 0, 0, 0.3)");
             sliceSheen.addColorStop(0.55, "rgba(255, 255, 255, 0.06)");
-            sliceSheen.addColorStop(1, "rgba(0, 0, 0, 0.26)");
+            sliceSheen.addColorStop(1, "rgba(0, 0, 0, 0.22)");
             wheelCtx.fillStyle = sliceSheen;
             wheelCtx.fill();
 
-            // Crisp gold divider
             wheelCtx.beginPath();
             wheelCtx.moveTo(0, 0);
             wheelCtx.lineTo(Math.cos(start) * sliceRadius, Math.sin(start) * sliceRadius);
@@ -281,33 +445,32 @@
             wheelCtx.lineWidth = 4;
             wheelCtx.stroke();
 
-            // Wrapped label text oriented radially outward
+            // Larger radial text with crisp dark stroke for phone legibility
             wheelCtx.save();
             wheelCtx.rotate(start + arc / 2);
-            wheelCtx.textAlign = "center";
-            wheelCtx.textBaseline = "middle";
-            const fontSize = count >= 10 ? 22 : count > 7 ? 25 : 29;
+            const lines = wrapSliceText(prize.name, count >= 10 ? 14 : 16);
+            const fontSize = count >= 10 ? 30 : count > 7 ? 33 : 36;
+            const lineHeight = fontSize * 1.08;
             wheelCtx.font = "900 " + fontSize + "px 'Impact', 'Arial Black', sans-serif";
-            wheelCtx.fillStyle = prize.available === false ? "rgba(248, 242, 230, 0.42)" : "#ffffff";
-            wheelCtx.shadowColor = "rgba(0, 0, 0, 0.72)";
-            wheelCtx.shadowBlur = 5;
+            wheelCtx.textAlign = "right";
+            wheelCtx.textBaseline = "middle";
+            wheelCtx.lineJoin = "round";
+            wheelCtx.lineWidth = 6;
+            wheelCtx.strokeStyle = "rgba(8, 5, 4, 0.85)";
+            wheelCtx.fillStyle = prize.available === false ? "rgba(248, 242, 230, 0.5)" : "#ffffff";
 
-            const lines = wrapSliceText(prize.name, count >= 10 ? 11 : 13);
-            const lineHeight = fontSize * 1.12;
-            const textRadius = sliceRadius * 0.68;
-
-            wheelCtx.translate(textRadius, 0);
-            wheelCtx.rotate(Math.PI / 2);
+            const maxWidth = sliceRadius * 0.62;
             const startY = -((lines.length - 1) * lineHeight) / 2;
             for (let li = 0; li < lines.length; li += 1) {
-                wheelCtx.fillText(lines[li], 0, startY + li * lineHeight);
+                const y = startY + li * lineHeight;
+                wheelCtx.strokeText(lines[li], sliceRadius - 22, y, maxWidth);
+                wheelCtx.fillText(lines[li], sliceRadius - 22, y, maxWidth);
             }
             wheelCtx.restore();
         }
 
         wheelCtx.restore();
 
-        // Warm marquee bulbs around the bezel (matching reference image)
         const lightCount = 28;
         const bulbRadius = outerRadius - rimWidth * 0.5;
         for (let i = 0; i < lightCount; i += 1) {
@@ -331,7 +494,6 @@
             wheelCtx.fill();
         }
 
-        // Inner gold collar behind center Escabio House button
         wheelCtx.beginPath();
         wheelCtx.arc(cx, cy, size * 0.142, 0, Math.PI * 2);
         wheelCtx.fillStyle = "#d9a441";
@@ -399,6 +561,7 @@
         statusSubtitle.textContent = subtitle;
 
         if (prizeName) {
+            lastWonPrize = prizeName;
             statusPrize.textContent = prizeName;
             statusPrize.classList.remove("hidden");
         } else {
@@ -406,6 +569,7 @@
         }
 
         if (claimCode) {
+            lastWonCode = claimCode;
             statusClaim.textContent = claimCode;
             statusClaimWrap.classList.remove("hidden");
         } else {
@@ -453,6 +617,8 @@
                 spawnCelebrationBurst();
                 playWinChime();
 
+                lastWonPrize = prizeName;
+                lastWonCode = claimCode;
                 modalPrizeName.textContent = prizeName;
                 modalClaimCode.textContent = claimCode;
                 resultModal.classList.add("is-open");
@@ -504,6 +670,19 @@
             showToast("No se pudo conectar con el servidor");
         }
     }
+
+    downloadClaimBtn.addEventListener("click", function () {
+        if (lastWonCode) { downloadCouponImage(lastWonPrize, lastWonCode); }
+    });
+    whatsappClaimBtn.addEventListener("click", function () {
+        if (lastWonCode) { openWhatsAppShare(lastWonPrize, lastWonCode); }
+    });
+    statusDownloadBtn.addEventListener("click", function () {
+        if (lastWonCode) { downloadCouponImage(lastWonPrize, lastWonCode); }
+    });
+    statusWhatsappBtn.addEventListener("click", function () {
+        if (lastWonCode) { openWhatsAppShare(lastWonPrize, lastWonCode); }
+    });
 
     copyClaimBtn.addEventListener("click", function () {
         const code = modalClaimCode.textContent.trim();

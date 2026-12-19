@@ -162,8 +162,8 @@ body {
 
 .wheel-stage {
     position: relative;
-    width: min(90vw, 450px);
-    height: min(90vw, 450px);
+    width: min(94vw, 470px);
+    height: min(94vw, 470px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -536,61 +536,140 @@ body {
     padding: 2px;
 }
 
-.prize-row {
-    display: grid;
-    grid-template-columns: 46px minmax(140px, 1.5fr) 120px 120px 76px 40px;
+.action-stack {
+    display: flex;
+    flex-direction: column;
     gap: 10px;
-    align-items: center;
-    padding: 12px;
-    border-radius: 14px;
-    border: 1px solid rgba(217, 164, 65, 0.14);
-    background: rgba(14, 11, 10, 0.72);
-    margin-bottom: 10px;
+    margin-top: 14px;
 }
 
-.prize-list-head {
+.whatsapp-btn {
+    border-color: rgba(88, 194, 142, 0.45);
+    color: #96e9be;
+    background: rgba(37, 211, 102, 0.12);
+}
+
+.whatsapp-btn:hover {
+    border-color: #58c28e;
+    background: rgba(37, 211, 102, 0.22);
+}
+
+.prize-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(217, 164, 65, 0.2);
+    background: linear-gradient(180deg, rgba(24, 18, 16, 0.9) 0%, rgba(14, 11, 10, 0.88) 100%);
+    margin-bottom: 12px;
+    transition: border-color 0.16s ease;
+}
+
+.prize-card:hover {
+    border-color: rgba(217, 164, 65, 0.45);
+}
+
+.prize-card-top {
     display: grid;
-    grid-template-columns: 46px minmax(140px, 1.5fr) 120px 120px 76px 40px;
+    grid-template-columns: 44px 1fr 42px;
     gap: 10px;
-    padding: 0 12px 8px;
+    align-items: center;
+}
+
+.prize-card-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 100px;
+    gap: 12px;
+    align-items: end;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.control-label {
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--gold);
+    font-weight: 700;
 }
 
 .stepper {
-    display: flex;
+    display: grid;
+    grid-template-columns: 38px 1fr 38px;
     align-items: center;
-    gap: 4px;
+    background: rgba(9, 7, 6, 0.9);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.stepper .number-input {
+    border: none;
+    background: transparent;
+    text-align: center;
+    padding: 9px 4px;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 0;
+    -moz-appearance: textfield;
+}
+
+.stepper .number-input::-webkit-outer-spin-button,
+.stepper .number-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 
 .step-btn {
-    width: 30px;
-    height: 34px;
-    border-radius: 8px;
-    border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--cream);
-    font-size: 16px;
+    height: 40px;
+    border: none;
+    background: rgba(217, 164, 65, 0.12);
+    color: var(--gold-soft);
+    font-size: 20px;
     font-weight: 700;
     cursor: pointer;
-    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.14s ease, color 0.14s ease;
 }
 
 .step-btn:hover {
-    border-color: var(--gold);
+    background: var(--gold);
+    color: #16110a;
+}
+
+.step-btn:active {
+    filter: brightness(0.92);
 }
 
 .pct-pill {
-    text-align: center;
-    font-weight: 700;
-    font-size: 13px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
     color: var(--gold-soft);
-    background: rgba(217, 164, 65, 0.12);
+    background: rgba(217, 164, 65, 0.14);
     border: 1px solid var(--line);
-    padding: 7px 6px;
-    border-radius: 999px;
+    border-radius: 10px;
+}
+
+.prize-remove-btn {
+    height: 40px;
+    width: 42px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    line-height: 1;
 }
 
 .row-actions {
@@ -728,12 +807,12 @@ body {
 }
 
 @media (max-width: 720px) {
-    .prize-list-head {
-        display: none;
+    .prize-card-controls {
+        grid-template-columns: 1fr 1fr;
     }
 
-    .prize-row {
-        grid-template-columns: 44px 1fr 40px;
+    .prize-card-controls .pct-group {
+        grid-column: span 2;
     }
 
     .form-row {

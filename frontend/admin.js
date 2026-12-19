@@ -5,7 +5,7 @@
     const FRONT_STORAGE_KEY = "ruleta_front_base";
     const ADMIN_SESSION_KEY = "ruleta_admin_key";
 
-    const PRESET_COLORS = ["#7C1F2B", "#164234", "#B88E44", "#1E5140", "#922735", "#2A3B36"];
+    const PRESET_COLORS = ["#9E1116", "#171311", "#B88E44", "#7C1F2B", "#2A2421", "#63090C"];
 
     const loginScreen = document.getElementById("login-screen");
     const adminScreen = document.getElementById("admin-screen");
@@ -22,6 +22,7 @@
 
     const prizesContainer = document.getElementById("prizes-container");
     const addPrizeBtn = document.getElementById("add-prize-btn");
+    const undoPrizesBtn = document.getElementById("undo-prizes-btn");
     const savePrizesBtn = document.getElementById("save-prizes-btn");
 
     const couponNoteInput = document.getElementById("coupon-note");
@@ -42,6 +43,7 @@
     const toastEl = document.getElementById("toast");
 
     let state = { prizes: [], coupons: [], history: [] };
+    let undoStack = [];
 
     function showToast(message) {
         toastEl.textContent = message;
@@ -84,9 +86,9 @@
         const currentUrl = new URL(window.location.href);
         currentUrl.search = "";
         currentUrl.hash = "";
-        currentUrl.pathname = currentUrl.pathname.replace(/admin\.html$/i, "index.html");
-        if (!currentUrl.pathname.endsWith(".html")) {
-            currentUrl.pathname = currentUrl.pathname.replace(/\/?$/, "/index.html");
+        currentUrl.pathname = currentUrl.pathname.replace(/admin\.html$/i, "");
+        if (!currentUrl.pathname.endsWith("/")) {
+            currentUrl.pathname += "/";
         }
         return currentUrl.toString();
     }
@@ -97,6 +99,21 @@
 
     function buildCouponLink(token) {
         return getFrontBase() + "?c=" + encodeURIComponent(token);
+    }
+
+    function buildWhatsAppInviteMessage(coupon) {
+        const greeting = coupon.note ? ("¡Hola " + coupon.note + "! ") : "¡Hola! ";
+        return (
+            greeting +
+            "Tenés disponible un bono para girar la Ruleta Navideña de Escabio House 🎄\n\n" +
+            "Entrá desde acá (1 solo giro):\n" +
+            buildCouponLink(coupon.token)
+        );
+    }
+
+    function openWhatsAppInvite(coupon) {
+        const waUrl = "https:" + "//wa.me/?text=" + encodeURIComponent(buildWhatsAppInviteMessage(coupon));
+        window.open(waUrl, "_blank", "noopener,noreferrer");
     }
 
     function escapeHtml(text) {
@@ -118,6 +135,36 @@
         });
     }
 
+    function clonePrizes(list) {
+        return list.map(function (p) {
+            return {
+                id: p.id,
+                name: p.name,
+                color: p.color,
+                weight: p.weight,
+                stock: p.stock,
+                won_count: p.won_count || 0
+            };
+        });
+    }
+
+    function pushUndoSnapshot() {
+        undoStack.push(clonePrizes(state.prizes));
+        if (undoStack.length > 40) {
+            undoStack.shift();
+        }
+        if (undoPrizesBtn) {
+            undoPrizesBtn.disabled = undoStack.length === 0;
+        }
+    }
+
+    function resetUndoStack() {
+        undoStack = [];
+        if (undoPrizesBtn) {
+            undoPrizesBtn.disabled = true;
+        }
+    }
+
     async function apiRequest(path, options) {
         const apiBase = getApiBase();
         if (!apiBase) {
@@ -133,6 +180,182 @@
             throw new Error(data.error || "Error del servidor");
         }
         return data;
+    }
+
+    // Festive QR invitation card matching Escabio House reference image
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+
+    function downloadQrInviteCard(coupon) {
+        if (!window.RuletaQR || !window.RuletaQR.generateMatrix) {
+            showToast("Generador QR no disponible");
+            return;
+        }
+        const linkUrl = buildCouponLink(coupon.token);
+        let matrix;
+        try {
+            matrix = window.RuletaQR.generateMatrix(linkUrl);
+        } catch (error) {
+            showToast(error.message || "No se pudo generar el QR");
+            return;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = 1350;
+        const ctx = canvas.getContext("2d");
+
+        // Dark crimson / charcoal gradient matching ruleta.jpg
+        const bg = ctx.createRadialGradient(540, 260, 80, 540, 650, 920);
+        bg.addColorStop(0, "#3a1013");
+        bg.addColorStop(0.5, "#150e0c");
+        bg.addColorStop(1, "#080605");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        // Subtle red/gold diagonal corner glows
+        const redGlow = ctx.createRadialGradient(140, 1180, 20, 140, 1180, 420);
+        redGlow.addColorStop(0, "rgba(158, 17, 22, 0.35)");
+        redGlow.addColorStop(1, "rgba(158, 17, 22, 0)");
+        ctx.fillStyle = redGlow;
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        // Gold outer border
+        ctx.strokeStyle = "#d9a441";
+        ctx.lineWidth = 10;
+        drawRoundedRect(ctx, 52, 52, 976, 1246, 46);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(245, 214, 132, 0.35)";
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, 76, 76, 928, 1198, 36);
+        ctx.stroke();
+
+        // Warm marquee bulbs along top and bottom
+        for (let i = 0; i < 11; i += 1) {
+            const lx = 150 + i * (780 / 10);
+            [116, 1234].forEach(function (ly) {
+                const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 22);
+                g.addColorStop(0, "rgba(255, 244, 200, 0.95)");
+                g.addColorStop(0.45, "rgba(217, 164, 65, 0.45)");
+                g.addColorStop(1, "rgba(217, 164, 65, 0)");
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(lx, ly, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#fff5d2";
+                ctx.beginPath();
+                ctx.arc(lx, ly, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Gold crown logo
+        ctx.save();
+        ctx.translate(540, 212);
+        ctx.strokeStyle = "#f0c45c";
+        ctx.lineWidth = 9;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-64, 34);
+        ctx.lineTo(-74, -26);
+        ctx.lineTo(-32, 4);
+        ctx.lineTo(0, -44);
+        ctx.lineTo(32, 4);
+        ctx.lineTo(74, -26);
+        ctx.lineTo(64, 34);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+
+        // Brand & headline
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f8f2e6";
+        ctx.font = "900 58px 'Impact', 'Arial Black', sans-serif";
+        ctx.fillText("ESCABIO HOUSE", 540, 326);
+
+        ctx.fillStyle = "#d9a441";
+        ctx.font = "700 22px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText("BURGERS & MORE  ·  EDICIÓN NAVIDEÑA", 540, 366);
+
+        // Red ribbon badge
+        ctx.fillStyle = "#9e1116";
+        drawRoundedRect(ctx, 130, 408, 820, 126, 22);
+        ctx.fill();
+        ctx.strokeStyle = "#f5d684";
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, 130, 408, 820, 126, 22);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 38px 'Impact', 'Arial Black', sans-serif";
+        ctx.fillText("TENÉS DISPONIBLE UN BONO", 540, 464);
+        ctx.fillStyle = "#f5d684";
+        ctx.font = "900 40px 'Impact', 'Arial Black', sans-serif";
+        ctx.fillText("PARA LA RULETA NAVIDEÑA", 540, 512);
+
+        // Optional recipient name
+        let qrTopY = 602;
+        if (coupon.note) {
+            ctx.fillStyle = "rgba(248, 242, 230, 0.85)";
+            ctx.font = "600 28px 'Segoe UI', Arial, sans-serif";
+            ctx.fillText("Para: " + coupon.note, 540, 582);
+            qrTopY = 616;
+        }
+
+        // White quiet-zone frame + QR matrix
+        const qrBoxSize = 480;
+        const qrBoxX = (1080 - qrBoxSize) / 2;
+        ctx.fillStyle = "#f8f2e6";
+        drawRoundedRect(ctx, qrBoxX - 24, qrTopY - 24, qrBoxSize + 48, qrBoxSize + 48, 28);
+        ctx.fill();
+        ctx.strokeStyle = "#d9a441";
+        ctx.lineWidth = 5;
+        drawRoundedRect(ctx, qrBoxX - 24, qrTopY - 24, qrBoxSize + 48, qrBoxSize + 48, 28);
+        ctx.stroke();
+
+        const moduleCount = matrix.length;
+        const quiet = 2;
+        const cell = qrBoxSize / (moduleCount + quiet * 2);
+        ctx.fillStyle = "#120d0b";
+        for (let r = 0; r < moduleCount; r += 1) {
+            for (let c = 0; c < moduleCount; c += 1) {
+                if (matrix[r][c]) {
+                    const x = qrBoxX + (c + quiet) * cell;
+                    const y = qrTopY + (r + quiet) * cell;
+                    ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(cell), Math.ceil(cell));
+                }
+            }
+        }
+
+        // Footer caption
+        ctx.fillStyle = "#f5d684";
+        ctx.font = "700 30px Georgia, 'Times New Roman', serif";
+        ctx.fillText("¡Escaneá y girá para ganar!", 540, qrTopY + qrBoxSize + 72);
+
+        ctx.fillStyle = "rgba(248, 242, 230, 0.56)";
+        ctx.font = "600 21px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText("Cupón válido por 1 solo giro", 540, qrTopY + qrBoxSize + 108);
+
+        const a = document.createElement("a");
+        const safeName = (coupon.note || coupon.token).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        a.download = "bono-escabio-" + (safeName || "ruleta") + ".png";
+        a.href = canvas.toDataURL("image/png");
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("Imagen QR descargada");
     }
 
     // Subtle background snow
@@ -211,9 +434,9 @@
                 activeWeightTotal += Number(p.weight);
             }
         }
-        const rows = prizesContainer.querySelectorAll(".prize-row");
-        rows.forEach(function (row, idx) {
-            const pctEl = row.querySelector(".pct-pill");
+        const cards = prizesContainer.querySelectorAll(".prize-card");
+        cards.forEach(function (card, idx) {
+            const pctEl = card.querySelector(".pct-pill");
             const p = state.prizes[idx];
             if (!p || !pctEl) {
                 return;
@@ -230,79 +453,101 @@
     function renderPrizes() {
         prizesContainer.innerHTML = "";
         state.prizes.forEach(function (prize, index) {
-            const row = document.createElement("div");
-            row.className = "prize-row";
+            const card = document.createElement("div");
+            card.className = "prize-card";
 
-            row.innerHTML =
-                '<input class="color-input" type="color" value="' + escapeHtml(prize.color || "#164234") + '" aria-label="Color">' +
-                '<input class="text-input prize-name-input" type="text" maxlength="60" value="' + escapeHtml(prize.name || "") + '" placeholder="Nombre del premio">' +
-                '<div class="field-weight stepper">' +
-                    '<button class="step-btn" data-action="w-dec" type="button">-</button>' +
-                    '<input class="number-input prize-weight-input" type="number" min="0" value="' + escapeHtml(prize.weight) + '" aria-label="Peso">' +
-                    '<button class="step-btn" data-action="w-inc" type="button">+</button>' +
+            card.innerHTML =
+                '<div class="prize-card-top">' +
+                    '<input class="color-input" type="color" value="' + escapeHtml(prize.color || "#9E1116") + '" aria-label="Color">' +
+                    '<input class="text-input prize-name-input" type="text" maxlength="60" value="' + escapeHtml(prize.name || "") + '" placeholder="Nombre del premio">' +
+                    '<button class="danger-btn prize-remove-btn" data-action="remove" type="button" title="Quitar premio" aria-label="Quitar premio">&times;</button>' +
                 '</div>' +
-                '<div class="field-stock stepper">' +
-                    '<button class="step-btn" data-action="s-dec" type="button">-</button>' +
-                    '<input class="number-input prize-stock-input" type="number" min="0" value="' + escapeHtml(prize.stock) + '" aria-label="Cantidad">' +
-                    '<button class="step-btn" data-action="s-inc" type="button">+</button>' +
-                '</div>' +
-                '<div class="field-pct pct-pill">0%</div>' +
-                '<button class="danger-btn" data-action="remove" type="button" title="Quitar">&times;</button>';
+                '<div class="prize-card-controls">' +
+                    '<div class="control-group">' +
+                        '<span class="control-label">Probabilidad (peso)</span>' +
+                        '<div class="stepper">' +
+                            '<button class="step-btn" data-action="w-dec" type="button" aria-label="Bajar probabilidad">&minus;</button>' +
+                            '<input class="number-input prize-weight-input" type="number" min="0" value="' + escapeHtml(prize.weight) + '" aria-label="Probabilidad">' +
+                            '<button class="step-btn" data-action="w-inc" type="button" aria-label="Subir probabilidad">+</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="control-group">' +
+                        '<span class="control-label">Stock disponible</span>' +
+                        '<div class="stepper">' +
+                            '<button class="step-btn" data-action="s-dec" type="button" aria-label="Bajar stock">&minus;</button>' +
+                            '<input class="number-input prize-stock-input" type="number" min="0" value="' + escapeHtml(prize.stock) + '" aria-label="Stock">' +
+                            '<button class="step-btn" data-action="s-inc" type="button" aria-label="Subir stock">+</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="control-group pct-group">' +
+                        '<span class="control-label">% Real</span>' +
+                        '<div class="pct-pill">0%</div>' +
+                    '</div>' +
+                '</div>';
 
-            const colorInput = row.querySelector(".color-input");
-            const nameInput = row.querySelector(".prize-name-input");
-            const weightInput = row.querySelector(".prize-weight-input");
-            const stockInput = row.querySelector(".prize-stock-input");
+            const colorInput = card.querySelector(".color-input");
+            const nameInput = card.querySelector(".prize-name-input");
+            const weightInput = card.querySelector(".prize-weight-input");
+            const stockInput = card.querySelector(".prize-stock-input");
 
+            colorInput.addEventListener("focus", pushUndoSnapshot);
             colorInput.addEventListener("input", function () {
                 prize.color = colorInput.value;
             });
+            nameInput.addEventListener("focus", pushUndoSnapshot);
             nameInput.addEventListener("input", function () {
                 prize.name = nameInput.value;
             });
+            weightInput.addEventListener("focus", pushUndoSnapshot);
             weightInput.addEventListener("input", function () {
                 prize.weight = Math.max(0, parseInt(weightInput.value, 10) || 0);
                 updateLivePercentages();
             });
+            stockInput.addEventListener("focus", pushUndoSnapshot);
             stockInput.addEventListener("input", function () {
                 prize.stock = Math.max(0, parseInt(stockInput.value, 10) || 0);
                 updateLivePercentages();
                 updateStats();
             });
 
-            row.querySelector('[data-action="w-dec"]').addEventListener("click", function () {
+            card.querySelector('[data-action="w-dec"]').addEventListener("click", function () {
+                pushUndoSnapshot();
                 prize.weight = Math.max(0, (Number(prize.weight) || 0) - 1);
                 weightInput.value = prize.weight;
                 updateLivePercentages();
             });
-            row.querySelector('[data-action="w-inc"]').addEventListener("click", function () {
+            card.querySelector('[data-action="w-inc"]').addEventListener("click", function () {
+                pushUndoSnapshot();
                 prize.weight = (Number(prize.weight) || 0) + 1;
                 weightInput.value = prize.weight;
                 updateLivePercentages();
             });
-            row.querySelector('[data-action="s-dec"]').addEventListener("click", function () {
+            card.querySelector('[data-action="s-dec"]').addEventListener("click", function () {
+                pushUndoSnapshot();
                 prize.stock = Math.max(0, (Number(prize.stock) || 0) - 1);
                 stockInput.value = prize.stock;
                 updateLivePercentages();
                 updateStats();
             });
-            row.querySelector('[data-action="s-inc"]').addEventListener("click", function () {
+            card.querySelector('[data-action="s-inc"]').addEventListener("click", function () {
+                pushUndoSnapshot();
                 prize.stock = (Number(prize.stock) || 0) + 1;
                 stockInput.value = prize.stock;
                 updateLivePercentages();
                 updateStats();
             });
-            row.querySelector('[data-action="remove"]').addEventListener("click", function () {
+            card.querySelector('[data-action="remove"]').addEventListener("click", function () {
                 if (state.prizes.length <= 1) {
                     showToast("Debe quedar al menos un premio");
                     return;
                 }
+                pushUndoSnapshot();
                 state.prizes.splice(index, 1);
                 renderPrizes();
                 updateStats();
             });
 
-            prizesContainer.appendChild(row);
+            prizesContainer.appendChild(card);
         });
 
         updateLivePercentages();
@@ -313,10 +558,10 @@
             navigator.clipboard.writeText(text).then(function () {
                 showToast(okMessage);
             }).catch(function () {
-                showToast(text);
+                showToast(okMessage);
             });
         } else {
-            showToast(text);
+            showToast(okMessage);
         }
     }
 
@@ -340,28 +585,44 @@
                 '<td><span class="badge ' + badgeClass + '">' + badgeText + "</span></td>" +
                 "<td>" + escapeHtml(prizeText) + "</td>" +
                 '<td><div class="inline-actions">' +
-                    '<button class="ghost-btn" data-action="copy" type="button">Copiar enlace</button>' +
-                    (!coupon.used ? '<button class="danger-btn" data-action="delete" type="button">Borrar</button>' : "") +
+                    '<button class="ghost-btn" data-action="copy" type="button">Copiar mensaje</button>' +
+                    (!coupon.used ? '<button class="ghost-btn whatsapp-btn" data-action="wa" type="button">WhatsApp</button>' : "") +
+                    (!coupon.used ? '<button class="ghost-btn" data-action="qr" type="button">Tarjeta QR</button>' : "") +
+                    '<button class="danger-btn" data-action="delete" type="button">Borrar</button>' +
                 "</div></td>";
 
             tr.querySelector('[data-action="copy"]').addEventListener("click", function () {
-                copyText(buildCouponLink(coupon.token), "Enlace copiado");
+                copyText(buildWhatsAppInviteMessage(coupon), "Mensaje copiado para WhatsApp");
             });
 
-            const deleteBtn = tr.querySelector('[data-action="delete"]');
-            if (deleteBtn) {
-                deleteBtn.addEventListener("click", async function () {
-                    try {
-                        await apiRequest("/api/admin/coupons?token=" + encodeURIComponent(coupon.token), {
-                            method: "DELETE"
-                        });
-                        showToast("Enlace borrado");
-                        await loadState();
-                    } catch (error) {
-                        showToast(error.message);
-                    }
+            const waBtn = tr.querySelector('[data-action="wa"]');
+            if (waBtn) {
+                waBtn.addEventListener("click", function () {
+                    openWhatsAppInvite(coupon);
                 });
             }
+
+            const qrBtn = tr.querySelector('[data-action="qr"]');
+            if (qrBtn) {
+                qrBtn.addEventListener("click", function () {
+                    downloadQrInviteCard(coupon);
+                });
+            }
+
+            tr.querySelector('[data-action="delete"]').addEventListener("click", async function () {
+                if (coupon.used && !window.confirm("¿Seguro que querés borrar este enlace ya usado?")) {
+                    return;
+                }
+                try {
+                    await apiRequest("/api/admin/coupons?token=" + encodeURIComponent(coupon.token), {
+                        method: "DELETE"
+                    });
+                    showToast("Enlace borrado");
+                    await loadState();
+                } catch (error) {
+                    showToast(error.message);
+                }
+            });
 
             couponsTbody.appendChild(tr);
         });
@@ -393,6 +654,7 @@
             coupons: Array.isArray(data.coupons) ? data.coupons : [],
             history: Array.isArray(data.history) ? data.history : []
         };
+        resetUndoStack();
         updateStats();
         renderPrizes();
         renderCoupons();
@@ -411,7 +673,6 @@
         loginScreen.classList.remove("hidden");
     }
 
-    // Tabs
     tabBtns.forEach(function (btn) {
         btn.addEventListener("click", function () {
             const target = btn.getAttribute("data-tab");
@@ -429,7 +690,6 @@
         });
     });
 
-    // Events
     loginBtn.addEventListener("click", async function () {
         const apiVal = getApiBase();
         const keyVal = loginKeyInput.value.trim();
@@ -480,6 +740,7 @@
     });
 
     addPrizeBtn.addEventListener("click", function () {
+        pushUndoSnapshot();
         const nextColor = PRESET_COLORS[state.prizes.length % PRESET_COLORS.length];
         state.prizes.push({
             id: 0,
@@ -492,6 +753,17 @@
         updateStats();
     });
 
+    undoPrizesBtn.addEventListener("click", function () {
+        if (undoStack.length === 0) {
+            return;
+        }
+        state.prizes = undoStack.pop();
+        undoPrizesBtn.disabled = undoStack.length === 0;
+        renderPrizes();
+        updateStats();
+        showToast("Cambio deshecho");
+    });
+
     savePrizesBtn.addEventListener("click", async function () {
         savePrizesBtn.disabled = true;
         try {
@@ -500,7 +772,7 @@
                     return {
                         id: Number(p.id) || 0,
                         name: (p.name || "").trim() || "Premio",
-                        color: p.color || "#164234",
+                        color: p.color || "#9E1116",
                         weight: Math.max(0, parseInt(p.weight, 10) || 0),
                         stock: Math.max(0, parseInt(p.stock, 10) || 0)
                     };
@@ -512,6 +784,7 @@
                 body: JSON.stringify(payload)
             });
             state.prizes = Array.isArray(data.prizes) ? data.prizes : state.prizes;
+            resetUndoStack();
             renderPrizes();
             updateStats();
             showToast("Cambios guardados");
@@ -538,7 +811,7 @@
             await loadState();
 
             if (Array.isArray(data.created) && data.created.length === 1) {
-                copyText(buildCouponLink(data.created[0].token), "Enlace creado y copiado");
+                copyText(buildWhatsAppInviteMessage(data.created[0]), "Enlace creado y mensaje copiado");
             } else {
                 showToast("Se crearon " + (data.created ? data.created.length : count) + " enlaces");
             }
