@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruleta Navideña · Escabio House</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <canvas id="snow-canvas" aria-hidden="true"></canvas>
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+    <div class="top-bar">
+        <button id="audio-toggle" class="icon-btn" type="button" title="Sonido" aria-label="Activar o desactivar sonido">
+            <span id="audio-icon">&#128266;</span>
+        </button>
+    </div>
+
+    <main class="page-shell">
+        <header class="wheel-header">
+            <p class="eyebrow">Escabio House · Burgers &amp; More</p>
+            <h1 class="brand-title">Ruleta <span>Navideña</span></h1>
+            <p class="tagline">¡Girá y ganá!</p>
+            <p id="guest-tag" class="guest-tag"></p>
+        </header>
+
+        <section id="wheel-section">
+            <div class="wheel-stage">
+                <div class="wheel-glow" aria-hidden="true"></div>
+                <div id="pointer-wrap" class="pointer-wrap" aria-hidden="true">
+                    <svg class="pointer-svg" viewBox="0 0 44 50" fill="none">
+                        <defs>
+                            <linearGradient id="goldPtr" x1="0" y1="0" x2="44" y2="50" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#fff0c1"/>
+                                <stop offset="45%" stop-color="#d9a441"/>
+                                <stop offset="100%" stop-color="#8c5f18"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M22 47L4 10C4 5.5 11.5 2 22 2C32.5 2 40 5.5 40 10L22 47Z" fill="url(#goldPtr)" stroke="#fff3cf" stroke-width="1.8"/>
+                        <path d="M22 39L10 12C10 9.5 15 7.5 22 7.5C29 7.5 34 9.5 34 12L22 39Z" fill="rgba(122, 12, 17, 0.25)"/>
+                    </svg>
+                </div>
+                <canvas id="wheel-canvas" width="960" height="960"></canvas>
+                <button id="spin-btn" class="spin-center-btn" type="button" aria-label="Girar ruleta">
+                    <svg class="crown-icon" viewBox="0 0 48 28" fill="none" aria-hidden="true">
+                        <path d="M6 24L4 8L15 16L24 4L33 16L44 8L42 24H6Z" stroke="#f0c45c" stroke-width="3" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="center-brand-top">ESCABIO</span>
+                    <span class="center-brand-gold">HOUSE</span>
+                    <span class="center-cta">GIRAR</span>
+                </button>
+            </div>
+            <p id="wheel-hint" class="wheel-hint" style="text-align:center;">Tenés 1 giro disponible</p>
+        </section>
+
+        <section id="status-section" class="status-card hidden">
+            <div id="status-icon" class="status-icon">&#127873;</div>
+            <h2 id="status-title" class="status-title"></h2>
+            <p id="status-subtitle" class="status-subtitle"></p>
+            <div id="status-prize" class="prize-name-big hidden"></div>
+            <div id="status-claim-wrap" class="hidden">
+                <div id="status-claim" class="claim-box"></div>
+                <p class="claim-caption">Mostrá este código en Escabio House</p>
+            </div>
+        </section>
+    </main>
+
+    <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-prize-name">
+        <div class="modal-card">
+            <p class="eyebrow">Escabio House</p>
+            <div class="status-icon">&#127876;</div>
+            <h2 id="modal-prize-name" class="prize-name-big"></h2>
+            <div id="modal-claim-code" class="claim-box"></div>
+            <p class="claim-caption" style="margin-bottom: 18px;">Guardá o sacá captura de este código</p>
+            <button id="copy-claim-btn" class="primary-btn" type="button">Copiar código</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="config.js"></script>
+    <script src="wheel.js"></script>
+</body>
+</html>

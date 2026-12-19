@@ -1,0 +1,15 @@
+[Unit]
+Description=Ruleta Navidena C++ Backend
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ruleta
+ExecStart=/opt/ruleta/ruleta_server
+Restart=always
+RestartSec=2
+Environment=RULETA_PORT=8899
+Environment=RULETA_ADMIN_KEY=CAMBIAR_POR_TU_CLAVE_SEGURA
+
+[Install]
+WantedBy=multi-user.target

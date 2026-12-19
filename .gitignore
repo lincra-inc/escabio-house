@@ -1,0 +1,15 @@
+# Compiled backend binary
+backend/ruleta_server
+
+# Runtime state files
+*.bin
+*.bin.tmp
+
+# Local secrets / environment
+.env
+*.key
+*.pem
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
