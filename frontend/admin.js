@@ -9,7 +9,6 @@
 
     const loginScreen = document.getElementById("login-screen");
     const adminScreen = document.getElementById("admin-screen");
-    const loginApiInput = document.getElementById("login-api");
     const loginKeyInput = document.getElementById("login-key");
     const loginBtn = document.getElementById("login-btn");
     const loginError = document.getElementById("login-error");
@@ -67,7 +66,11 @@
     function getApiBase() {
         const stored = localStorage.getItem(API_STORAGE_KEY);
         if (stored && stored.trim() !== "") {
-            return normalizeApiBase(stored);
+            const normalized = normalizeApiBase(stored);
+            if (normalized.indexOf(".") !== -1) {
+                return normalized;
+            }
+            localStorage.removeItem(API_STORAGE_KEY);
         }
         const configured = (window.RULETA_CONFIG && window.RULETA_CONFIG.apiBase) ? window.RULETA_CONFIG.apiBase : "";
         return normalizeApiBase(configured);
@@ -406,7 +409,6 @@
     function showLoginPanel() {
         adminScreen.classList.add("hidden");
         loginScreen.classList.remove("hidden");
-        loginApiInput.value = getApiBase();
     }
 
     // Tabs
@@ -429,12 +431,12 @@
 
     // Events
     loginBtn.addEventListener("click", async function () {
-        const apiVal = normalizeApiBase(loginApiInput.value);
+        const apiVal = getApiBase();
         const keyVal = loginKeyInput.value.trim();
         loginError.textContent = "";
 
         if (!apiVal) {
-            loginError.textContent = "Ingresá la dirección del servidor";
+            loginError.textContent = "Servidor no configurado";
             return;
         }
         if (!keyVal) {
@@ -442,7 +444,6 @@
             return;
         }
 
-        localStorage.setItem(API_STORAGE_KEY, apiVal);
         sessionStorage.setItem(ADMIN_SESSION_KEY, keyVal);
         loginBtn.disabled = true;
 
