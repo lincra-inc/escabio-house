@@ -4,6 +4,10 @@
     const API_STORAGE_KEY = "ruleta_api_base";
     const FRONT_STORAGE_KEY = "ruleta_front_base";
     const ADMIN_SESSION_KEY = "ruleta_admin_key";
+    const INVITE_TEMPLATE_KEY = "ruleta_invite_template";
+    const DEFAULT_INVITE_TEMPLATE =
+        "Has obtenido un bono para tu siguiente compra. Para obtenerlo, utilizá la Ruleta Navideña de Escabio House 🎄\n\n" +
+        "Entrá desde acá (1 solo giro):\n{link}";
 
     const PRESET_COLORS = ["#9E1116", "#171311", "#B88E44", "#7C1F2B", "#2A2421", "#63090C"];
 
@@ -28,6 +32,8 @@
     const couponNoteInput = document.getElementById("coupon-note");
     const couponCountInput = document.getElementById("coupon-count");
     const createCouponBtn = document.getElementById("create-coupon-btn");
+    const inviteTemplateInput = document.getElementById("invite-template");
+    const resetTemplateBtn = document.getElementById("reset-template-btn");
     const couponsTbody = document.getElementById("coupons-tbody");
     const couponsEmpty = document.getElementById("coupons-empty");
 
@@ -101,14 +107,23 @@
         return getFrontBase() + "?c=" + encodeURIComponent(token);
     }
 
+    function getInviteTemplate() {
+        const stored = localStorage.getItem(INVITE_TEMPLATE_KEY);
+        if (stored && stored.trim() !== "") {
+            return stored;
+        }
+        return DEFAULT_INVITE_TEMPLATE;
+    }
+
     function buildWhatsAppInviteMessage(coupon) {
-        const greeting = coupon.note ? ("¡Hola " + coupon.note + "! ") : "¡Hola! ";
-        return (
-            greeting +
-            "Tenés disponible un bono para girar la Ruleta Navideña de Escabio House 🎄\n\n" +
-            "Entrá desde acá (1 solo giro):\n" +
-            buildCouponLink(coupon.token)
-        );
+        const link = buildCouponLink(coupon.token);
+        let template = getInviteTemplate();
+        if (template.indexOf("{link}") === -1) {
+            template = template.trimEnd() + "\n" + link;
+        } else {
+            template = template.replace(/\{link\}/g, link);
+        }
+        return template.replace(/\{nombre\}/g, coupon.note || "");
     }
 
     function openWhatsAppInvite(coupon) {
@@ -882,8 +897,24 @@
         showToast("Configuración guardada");
     });
 
+    inviteTemplateInput.addEventListener("input", function () {
+        const value = inviteTemplateInput.value;
+        if (value.trim() === "") {
+            localStorage.removeItem(INVITE_TEMPLATE_KEY);
+        } else {
+            localStorage.setItem(INVITE_TEMPLATE_KEY, value);
+        }
+    });
+
+    resetTemplateBtn.addEventListener("click", function () {
+        localStorage.removeItem(INVITE_TEMPLATE_KEY);
+        inviteTemplateInput.value = DEFAULT_INVITE_TEMPLATE;
+        showToast("Mensaje restablecido");
+    });
+
     async function init() {
         initSnow();
+        inviteTemplateInput.value = getInviteTemplate();
         if (getApiBase() && getAdminKey()) {
             try {
                 await loadState();

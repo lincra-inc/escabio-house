@@ -87,6 +87,14 @@
                 <button id="create-coupon-btn" class="primary-btn" type="button">Crear enlace</button>
             </div>
 
+            <div style="margin-bottom: 18px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                    <label class="field-label" for="invite-template" style="margin-bottom:0;">Mensaje para enviar (usá {link} y opcional {nombre})</label>
+                    <button id="reset-template-btn" class="ghost-btn" type="button" style="padding:5px 10px; font-size:12px;">Restablecer</button>
+                </div>
+                <textarea id="invite-template" class="text-input" rows="4" style="resize:vertical; font-family:inherit; line-height:1.45;"></textarea>
+            </div>
+
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
