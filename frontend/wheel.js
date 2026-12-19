@@ -457,7 +457,7 @@
             wheelCtx.lineJoin = "round";
             wheelCtx.lineWidth = 6;
             wheelCtx.strokeStyle = "rgba(8, 5, 4, 0.85)";
-            wheelCtx.fillStyle = prize.available === false ? "rgba(248, 242, 230, 0.5)" : "#ffffff";
+            wheelCtx.fillStyle = "#ffffff";
 
             const maxWidth = sliceRadius * 0.62;
             const startY = -((lines.length - 1) * lineHeight) / 2;
